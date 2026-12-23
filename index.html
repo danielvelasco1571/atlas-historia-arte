@@ -779,7 +779,7 @@ function fitBounds(lon0,lat0,lon1,lat1){ const [x0,y0]=proj(lon0,lat1),[x1,y1]=p
   const k=Math.min(W_/((x1-x0)*base),H_/((y1-y0)*base)); view.k=Math.max(.9,Math.min(k,600));
   view.x=W_/2-(x0+x1)/2*base*view.k; view.y=H_/2-(y0+y1)/2*base*view.k; applyView(); }
 function zoomTo(w){ if(w==='all') fitBounds(-170,-56,180,78); else if(w==='eu') fitBounds(-11,35,32,59); else if(w==='me') fitBounds(-10,24,50,48); else if(w==='ast') fitBounds(-7.4,42.9,-4.4,43.75); }
-function zoomAt(f,cx,cy){ const nk=Math.max(.9,Math.min(view.k*f,900)); f=nk/view.k; view.x=cx-(cx-view.x)*f; view.y=cy-(cy-view.y)*f; view.k=nk; applyView(); }
+function zoomAt(f,cx,cy){ const nk=Math.max(.9,Math.min(view.k*f,12000)); f=nk/view.k; view.x=cx-(cx-view.x)*f; view.y=cy-(cy-view.y)*f; view.k=nk; applyView(); }
 map.addEventListener('wheel',e=>{e.preventDefault(); const r=map.getBoundingClientRect(); zoomAt(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top);},{passive:false});
 let drag=null;
 map.addEventListener('pointerdown',e=>{ if(e.target.closest('.mk')) return; drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y}; map.setPointerCapture(e.pointerId); map.classList.add('drag'); });
@@ -1267,8 +1267,10 @@ function init(){
 }
 addEventListener('resize',()=>{ sizeMap(); renderTimeline(); renderMarkers(); });
 function setMapFull(on){ const g=document.querySelector('.grid'); const cx=W_/2, cy=H_/2, gx=(cx-view.x)/view.k, gy=(cy-view.y)/view.k;
-  g.classList.toggle('full',on); document.body.classList.toggle('mapfull',on); $('mapFull').textContent=on?'✕ Reducir mapa':'⤢ Ampliar mapa';
+  g.classList.toggle('full',on); document.body.classList.toggle('mapfull',on);
+  try{ if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); else if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){} $('mapFull').textContent=on?'✕ Reducir mapa':'⤢ Ampliar mapa';
   sizeMap(); view.x=W_/2-gx*view.k; view.y=H_/2-gy*view.k; applyView(); renderMarkers(); }
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement&&document.querySelector('.grid.full')) setMapFull(false); else { sizeMap(); applyView(); renderMarkers(); } });
 $('mapFull').onclick=()=>setMapFull(!document.querySelector('.grid').classList.contains('full'));
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('lb').classList.contains('on')&&document.querySelector('.grid.full')) setMapFull(false); });
 init();
